@@ -8,6 +8,7 @@ import {
   Query,
 } from '@nestjs/common';
 
+import { CreateMovementDto } from './dto/create-movement.dto';
 import { CreateSupplyDto } from './dto/create-supply.dto';
 import { ListSuppliesQueryDto } from './dto/list-supplies.query';
 import { UpdateSupplyDto } from './dto/update-supply.dto';
@@ -30,5 +31,15 @@ export class SuppliesController {
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateSupplyDto) {
     return this.suppliesService.update(id, dto);
+  }
+
+  @Post(':id/movements')
+  registerMovement(@Param('id') id: string, @Body() dto: CreateMovementDto) {
+    return this.suppliesService.createMovement(id, dto);
+  }
+
+  @Get(':id/movements')
+  findMovements(@Param('id') id: string) {
+    return this.suppliesService.findMovements(id);
   }
 }

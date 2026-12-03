@@ -32,4 +32,11 @@ export class CreateSupplyDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
+
+  /** Stock inicial: si es mayor a 0 queda registrado como una ENTRADA. */
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(MAX_STOCK)
+  stock?: number;
 }

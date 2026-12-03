@@ -1,31 +1,62 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, Supply } from '@prisma/client';
+import { MovementType, Prisma, StockMovement, Supply } from '@prisma/client';
 
 import { PrismaService } from '../prisma/prisma.service';
+import type { CreateMovementDto } from './dto/create-movement.dto';
 import type { CreateSupplyDto } from './dto/create-supply.dto';
 import type { ListSuppliesQueryDto } from './dto/list-supplies.query';
 import type { UpdateSupplyDto } from './dto/update-supply.dto';
-import { toStockDecimalString, toStockString } from './stock-math';
+import {
+  buildInsufficientStockMessage,
+  computeAdjustmentDifference,
+  formatAdjustmentNote,
+  toStockDecimalString,
+  toStockString,
+} from './stock-math';
+
+const INITIAL_STOCK_NOTE = 'Stock inicial';
 
 @Injectable()
 export class SuppliesService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * El alta y su stock inicial van juntos: si el insumo arranca con stock, ese
+   * valor tiene que tener su ENTRADA en el historial.
+   */
   async create(dto: CreateSupplyDto) {
     const name = dto.name.trim();
+    const initialStock = dto.stock ?? 0;
 
     try {
-      const supply = await this.prisma.supply.create({
-        data: {
-          name,
-          unit: dto.unit.trim(),
-          minStock: toStockDecimalString(dto.minStock ?? 0),
-          active: dto.active ?? true,
-        },
+      const supply = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.supply.create({
+          data: {
+            name,
+            unit: dto.unit.trim(),
+            stock: toStockDecimalString(initialStock),
+            minStock: toStockDecimalString(dto.minStock ?? 0),
+            active: dto.active ?? true,
+          },
+        });
+
+        if (initialStock > 0) {
+          await tx.stockMovement.create({
+            data: {
+              supplyId: created.id,
+              type: MovementType.ENTRADA,
+              quantity: toStockDecimalString(initialStock),
+              note: INITIAL_STOCK_NOTE,
+            },
+          });
+        }
+
+        return created;
       });
 
       return this.serialize(supply);
@@ -83,12 +114,225 @@ export class SuppliesService {
     }
   }
 
+  /**
+   * Todo movimiento actualiza el stock y deja su registro en la misma
+   * transacción: o quedan las dos cosas, o no queda ninguna.
+   */
+  async createMovement(supplyId: string, dto: CreateMovementDto) {
+    this.assertMovementPayload(dto);
+
+    if (dto.orderId) {
+      await this.assertOrderExists(dto.orderId);
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      switch (dto.type) {
+        case MovementType.ENTRADA:
+          return this.registerEntry(tx, supplyId, dto);
+        case MovementType.SALIDA:
+          return this.registerExit(tx, supplyId, dto);
+        default:
+          return this.registerAdjustment(tx, supplyId, dto);
+      }
+    });
+  }
+
+  async findMovements(supplyId: string) {
+    const supply = await this.prisma.supply.findUnique({
+      where: { id: supplyId },
+      select: { id: true },
+    });
+
+    if (!supply) {
+      throw new NotFoundException(`No existe el insumo ${supplyId}.`);
+    }
+
+    const movements = await this.prisma.stockMovement.findMany({
+      where: { supplyId },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return movements.map((movement) => this.serializeMovement(movement));
+  }
+
+  /** Entrada: el stock sube en el propio UPDATE, sin leer antes. */
+  private async registerEntry(
+    tx: Prisma.TransactionClient,
+    supplyId: string,
+    dto: CreateMovementDto,
+  ) {
+    const quantity = toStockDecimalString(dto.quantity as number);
+
+    const [supply] = await tx.$queryRaw<Supply[]>`
+      UPDATE "Supply"
+      SET stock = stock + ${quantity}::numeric
+      WHERE id = ${supplyId}
+      RETURNING id, name, unit, stock, "minStock", active
+    `;
+
+    if (!supply) {
+      throw new NotFoundException(`No existe el insumo ${supplyId}.`);
+    }
+
+    const movement = await this.createMovementRecord(tx, supplyId, dto, quantity);
+
+    return this.movementResponse(supply, movement);
+  }
+
+  /**
+   * Salida: la condición de stock vive en el WHERE del UPDATE. Si otra petición
+   * consumió el stock mientras esta esperaba el lock de la fila, el UPDATE no
+   * afecta ninguna fila y el stock nunca queda negativo.
+   */
+  private async registerExit(
+    tx: Prisma.TransactionClient,
+    supplyId: string,
+    dto: CreateMovementDto,
+  ) {
+    const quantity = toStockDecimalString(dto.quantity as number);
+
+    const [supply] = await tx.$queryRaw<Supply[]>`
+      UPDATE "Supply"
+      SET stock = stock - ${quantity}::numeric
+      WHERE id = ${supplyId} AND stock >= ${quantity}::numeric
+      RETURNING id, name, unit, stock, "minStock", active
+    `;
+
+    if (!supply) {
+      const current = await tx.supply.findUnique({ where: { id: supplyId } });
+
+      if (!current) {
+        throw new NotFoundException(`No existe el insumo ${supplyId}.`);
+      }
+
+      throw new ConflictException(
+        buildInsufficientStockMessage(
+          current.name,
+          current.unit,
+          current.stock,
+          quantity,
+        ),
+      );
+    }
+
+    const movement = await this.createMovementRecord(tx, supplyId, dto, quantity);
+
+    return this.movementResponse(supply, movement);
+  }
+
+  /**
+   * Ajuste: fija el stock en un valor absoluto y registra la diferencia. La
+   * fila se bloquea para que el "antes" que se anota sea el real.
+   */
+  private async registerAdjustment(
+    tx: Prisma.TransactionClient,
+    supplyId: string,
+    dto: CreateMovementDto,
+  ) {
+    const [current] = await tx.$queryRaw<
+      Pick<Supply, 'name' | 'unit' | 'stock'>[]
+    >`
+      SELECT name, unit, stock
+      FROM "Supply"
+      WHERE id = ${supplyId}
+      FOR UPDATE
+    `;
+
+    if (!current) {
+      throw new NotFoundException(`No existe el insumo ${supplyId}.`);
+    }
+
+    const target = toStockDecimalString(dto.stock as number);
+    const difference = computeAdjustmentDifference(current.stock, target);
+    const defaultNote = formatAdjustmentNote(current.stock, target);
+
+    const supply = await tx.supply.update({
+      where: { id: supplyId },
+      data: { stock: target },
+    });
+
+    const movement = await this.createMovementRecord(
+      tx,
+      supplyId,
+      dto,
+      Math.abs(difference).toFixed(2),
+      defaultNote,
+    );
+
+    return this.movementResponse(supply, movement);
+  }
+
+  private createMovementRecord(
+    tx: Prisma.TransactionClient,
+    supplyId: string,
+    dto: CreateMovementDto,
+    quantity: string,
+    defaultNote?: string,
+  ): Promise<StockMovement> {
+    return tx.stockMovement.create({
+      data: {
+        supplyId,
+        type: dto.type,
+        quantity,
+        note: dto.note?.trim() || defaultNote,
+        orderId: dto.orderId ?? null,
+      },
+    });
+  }
+
+  private assertMovementPayload(dto: CreateMovementDto): void {
+    if (dto.type === MovementType.AJUSTE) {
+      if (dto.stock === undefined) {
+        throw new BadRequestException(
+          'Un ajuste necesita stock: el valor final al que queda el insumo.',
+        );
+      }
+
+      if (dto.quantity !== undefined) {
+        throw new BadRequestException(
+          'Un ajuste usa stock (valor final), no quantity.',
+        );
+      }
+
+      return;
+    }
+
+    if (dto.quantity === undefined) {
+      throw new BadRequestException(`${dto.type} necesita quantity.`);
+    }
+  }
+
+  private async assertOrderExists(orderId: string): Promise<void> {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true },
+    });
+
+    if (!order) {
+      throw new BadRequestException(`El pedido ${orderId} no existe.`);
+    }
+  }
+
+  private movementResponse(supply: Supply, movement: StockMovement) {
+    return {
+      supply: this.serialize(supply),
+      movement: this.serializeMovement(movement),
+    };
+  }
+
   /** Stock y mínimo viajan como string con dos decimales, no como Decimal. */
   protected serialize(supply: Supply) {
     return {
       ...supply,
       stock: toStockString(supply.stock),
       minStock: toStockString(supply.minStock),
+    };
+  }
+
+  protected serializeMovement(movement: StockMovement) {
+    return {
+      ...movement,
+      quantity: toStockString(movement.quantity),
     };
   }
 
