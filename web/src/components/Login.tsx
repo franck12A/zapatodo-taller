@@ -52,7 +52,6 @@ export function Login({ onLogin }: LoginProps) {
         </div>
 
         <div className="login-pitch">
-          <p className="eyebrow">Gestión del taller</p>
           <h1>
             Cada par,
             <br />
@@ -74,10 +73,9 @@ export function Login({ onLogin }: LoginProps) {
       <section className="login-form-wrap">
         <form className="login-form" onSubmit={handleSubmit} noValidate>
           <header>
-            <p className="eyebrow">Acceso</p>
             <h2>Entrá al taller</h2>
             <p className="muted">
-              Usá el usuario que aparece en la configuración del sistema.
+              Usá el email y la contraseña del taller.
             </p>
           </header>
 

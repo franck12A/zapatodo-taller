@@ -70,11 +70,18 @@ export function SuppliesView({ onStockChange }: SuppliesViewProps) {
   ).length;
 
   function updateSupply(updated: Supply) {
-    setSupplies((current) =>
-      current
-        ? current.map((supply) => (supply.id === updated.id ? updated : supply))
-        : current,
-    );
+    setSupplies((current) => {
+      if (!current) return current;
+
+      // Si el listado está filtrado por activos, el insumo desactivado sale.
+      if (!includeInactive && !updated.active) {
+        return current.filter((supply) => supply.id !== updated.id);
+      }
+
+      return current.map((supply) =>
+        supply.id === updated.id ? updated : supply,
+      );
+    });
     setSelected((current) =>
       current && current.id === updated.id ? updated : current,
     );
@@ -94,7 +101,6 @@ export function SuppliesView({ onStockChange }: SuppliesViewProps) {
     <section className="view">
       <header className="view-head">
         <div>
-          <p className="eyebrow">Taller</p>
           <h1>Insumos</h1>
           <p className="view-sub">
             {supplies
@@ -208,23 +214,19 @@ export function SuppliesView({ onStockChange }: SuppliesViewProps) {
             <div
               key={supply.id}
               className="supply-row"
-              role="button"
-              tabIndex={0}
               onClick={() => setSelected(supply)}
-              onKeyDown={(event) => {
-                if (
-                  event.target === event.currentTarget &&
-                  (event.key === 'Enter' || event.key === ' ')
-                ) {
-                  event.preventDefault();
-                  setSelected(supply);
-                }
-              }}
             >
-              <span className="supply-name">
+              <button
+                type="button"
+                className="supply-name"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setSelected(supply);
+                }}
+              >
                 {supply.name}
                 <span className="supply-unit">por {supply.unit}</span>
-              </span>
+              </button>
 
               <span className="supply-stock">
                 <strong>{formatQuantity(supply.stock)}</strong>
@@ -254,7 +256,7 @@ export function SuppliesView({ onStockChange }: SuppliesViewProps) {
                     setMovement({ supply, type: 'ENTRADA' });
                   }}
                 >
-                  Movimiento
+                  Registrar
                 </button>
                 <IconChevronRight size={18} className="order-go" />
               </span>

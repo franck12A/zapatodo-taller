@@ -61,7 +61,6 @@ export function LowStockView({ onStockChange }: LowStockViewProps) {
     <section className="view">
       <header className="view-head">
         <div>
-          <p className="eyebrow">Insumos</p>
           <h1>Stock bajo</h1>
           <p className="view-sub">
             {supplies
@@ -145,7 +144,9 @@ export function LowStockView({ onStockChange }: LowStockViewProps) {
                   role="img"
                   aria-label={`${Math.round(ratio)}% del mínimo`}
                 >
-                  <span style={{ width: `${Math.max(ratio, 3)}%` }} />
+                  <span
+                    style={{ width: ratio > 0 ? `${Math.max(ratio, 3)}%` : 0 }}
+                  />
                 </div>
 
                 <button

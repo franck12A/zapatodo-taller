@@ -1,25 +1,82 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 
 import { IconClose } from './Icons';
 
-function useDismissable(onClose: () => void): void {
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Comportamiento común de diálogos: bloquea el scroll del documento, enfoca el
+ * primer campo, encierra el Tab dentro del panel, cierra con Escape y devuelve
+ * el foco al control que abrió el panel.
+ */
+function useDialogBehavior<T extends HTMLElement>(
+  onClose: () => void,
+): RefObject<T | null> {
+  const panelRef = useRef<T>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
+    const panel = panelRef.current;
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    const previousOverflow = document.body.style.overflow;
+
+    document.body.style.overflow = 'hidden';
+
+    const firstField =
+      panel?.querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled])') ??
+      panel?.querySelector<HTMLElement>(FOCUSABLE);
+
+    (firstField ?? panel)?.focus({ preventScroll: true });
+
+    const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        onClose();
+        event.stopPropagation();
+        closeRef.current();
+        return;
+      }
+
+      if (event.key !== 'Tab' || !panel) {
+        return;
+      }
+
+      const focusable = Array.from(
+        panel.querySelectorAll<HTMLElement>(FOCUSABLE),
+      ).filter((element) => element.getClientRects().length > 0);
+
+      if (focusable.length === 0) {
+        event.preventDefault();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+
+      if (event.shiftKey && (active === first || !panel.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !panel.contains(active))) {
+        event.preventDefault();
+        first.focus();
       }
     };
 
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.body.style.overflow = previous;
-      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', handleKeyDown);
+      previouslyFocused?.focus({ preventScroll: true });
     };
-  }, [onClose]);
+  }, []);
+
+  return panelRef;
 }
 
 interface PanelProps {
@@ -30,8 +87,38 @@ interface PanelProps {
   footer?: ReactNode;
 }
 
+function PanelHeader({
+  titleId,
+  title,
+  subtitle,
+  onClose,
+}: {
+  titleId: string;
+  title: string;
+  subtitle?: string;
+  onClose: () => void;
+}) {
+  return (
+    <header className="panel-head">
+      <div>
+        <h2 id={titleId}>{title}</h2>
+        {subtitle ? <p className="panel-subtitle">{subtitle}</p> : null}
+      </div>
+      <button
+        type="button"
+        className="icon-btn"
+        onClick={onClose}
+        aria-label="Cerrar"
+      >
+        <IconClose size={18} />
+      </button>
+    </header>
+  );
+}
+
 export function Drawer({ title, subtitle, onClose, children, footer }: PanelProps) {
-  useDismissable(onClose);
+  const titleId = useId();
+  const panelRef = useDialogBehavior<HTMLElement>(onClose);
 
   return createPortal(
     <div className="overlay overlay--drawer">
@@ -42,21 +129,20 @@ export function Drawer({ title, subtitle, onClose, children, footer }: PanelProp
         aria-label="Cerrar panel"
         tabIndex={-1}
       />
-      <aside className="drawer" role="dialog" aria-modal="true" aria-label={title}>
-        <header className="panel-head">
-          <div>
-            <h2>{title}</h2>
-            {subtitle ? <p className="panel-subtitle">{subtitle}</p> : null}
-          </div>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={onClose}
-            aria-label="Cerrar"
-          >
-            <IconClose size={18} />
-          </button>
-        </header>
+      <aside
+        className="drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        ref={panelRef}
+        tabIndex={-1}
+      >
+        <PanelHeader
+          titleId={titleId}
+          title={title}
+          subtitle={subtitle}
+          onClose={onClose}
+        />
         <div className="panel-body">{children}</div>
         {footer ? <footer className="panel-foot">{footer}</footer> : null}
       </aside>
@@ -65,14 +151,9 @@ export function Drawer({ title, subtitle, onClose, children, footer }: PanelProp
   );
 }
 
-export function Modal({
-  title,
-  subtitle,
-  onClose,
-  children,
-  footer,
-}: PanelProps) {
-  useDismissable(onClose);
+export function Modal({ title, subtitle, onClose, children, footer }: PanelProps) {
+  const titleId = useId();
+  const panelRef = useDialogBehavior<HTMLDivElement>(onClose);
 
   return createPortal(
     <div className="overlay">
@@ -83,21 +164,20 @@ export function Modal({
         aria-label="Cerrar diálogo"
         tabIndex={-1}
       />
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
-        <header className="panel-head">
-          <div>
-            <h2>{title}</h2>
-            {subtitle ? <p className="panel-subtitle">{subtitle}</p> : null}
-          </div>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={onClose}
-            aria-label="Cerrar"
-          >
-            <IconClose size={18} />
-          </button>
-        </header>
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        ref={panelRef}
+        tabIndex={-1}
+      >
+        <PanelHeader
+          titleId={titleId}
+          title={title}
+          subtitle={subtitle}
+          onClose={onClose}
+        />
         <div className="panel-body">{children}</div>
         {footer ? <footer className="panel-foot">{footer}</footer> : null}
       </div>

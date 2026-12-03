@@ -68,7 +68,16 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const response = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  let response: Response;
+
+  try {
+    response = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  } catch {
+    throw new ApiError(
+      'No se pudo conectar con el servidor. Revisá que la API esté corriendo.',
+      0,
+    );
+  }
 
   if (response.status === 401) {
     unauthorizedHandler?.();

@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import { IconCheck, IconClose } from './Icons';
+import { IconAlert, IconCheck, IconClose } from './Icons';
 
 type ToastKind = 'success' | 'error';
 
@@ -55,9 +55,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="toasts" role="status" aria-live="polite">
         {items.map((item) => (
-          <div className="toast" key={item.id} data-kind={item.kind}>
+          <div
+            className="toast"
+            key={item.id}
+            data-kind={item.kind}
+            role={item.kind === 'error' ? 'alert' : undefined}
+          >
             <span className="toast-icon">
-              {item.kind === 'success' ? <IconCheck size={16} /> : '!'}
+              {item.kind === 'success' ? (
+                <IconCheck size={14} />
+              ) : (
+                <IconAlert size={14} />
+              )}
             </span>
             <p>{item.text}</p>
             <button

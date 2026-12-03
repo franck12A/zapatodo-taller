@@ -98,7 +98,6 @@ export function OrdersView() {
     <section className="view">
       <header className="view-head">
         <div>
-          <p className="eyebrow">Taller</p>
           <h1>Órdenes</h1>
           <p className="view-sub">
             {result
@@ -218,7 +217,16 @@ export function OrdersView() {
             className="order-row"
             onClick={() => setSelected(order)}
           >
-            <span className="order-num">#{order.number}</span>
+            <span className="order-num">
+              #{order.number}
+              {order.status === 'LISTO' && !order.notifiedAt ? (
+                <span
+                  className="notice-dot"
+                  role="img"
+                  aria-label="Lista para avisar al cliente"
+                />
+              ) : null}
+            </span>
             <span className="order-body">
               <span className="order-customer">{order.customer.name}</span>
               <span className="order-desc">{order.description}</span>
