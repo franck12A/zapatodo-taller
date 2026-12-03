@@ -13,6 +13,21 @@ npm run db:seed           # solo sobre base vacía y nunca con NODE_ENV=producti
 npm run start:dev
 ```
 
+## Interfaz web
+
+La interfaz vive en `web/` (Vite + React) y consume esta misma API. En
+desarrollo el servidor de Vite proxea `/api` a `http://localhost:3000`, así que
+conviene tener el backend corriendo con `npm run start:dev`.
+
+```bash
+cd web
+npm install
+npm run dev        # http://localhost:5173
+```
+
+Para generar el build estático: `npm run build` (queda en `web/dist`). Si la API
+no se sirve bajo `/api`, se puede apuntar a otra URL con `VITE_API_URL`.
+
 ## Variables de entorno
 
 | Variable | Obligatoria | Default | Para qué |

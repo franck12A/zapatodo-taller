@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { onUnauthorized, setToken } from './api';
+import { api, onUnauthorized, setToken } from './api';
 import { Login } from './components/Login';
 import { OrdersView } from './components/OrdersView';
-import { IconLogout, IconOrders } from './components/Icons';
+import { SuppliesView } from './components/SuppliesView';
+import { LowStockView } from './components/LowStockView';
+import { IconAlert, IconBox, IconLogout, IconOrders } from './components/Icons';
 import type { Session } from './types';
 
 const SESSION_KEY = 'zapatodo.session';
+
+type View = 'orders' | 'supplies' | 'low-stock';
 
 function readSession(): Session | null {
   try {
@@ -24,8 +28,17 @@ function readSession(): Session | null {
   }
 }
 
+const NAV: { id: View; label: string; icon: typeof IconOrders }[] = [
+  { id: 'orders', label: 'Órdenes', icon: IconOrders },
+  { id: 'supplies', label: 'Insumos', icon: IconBox },
+  { id: 'low-stock', label: 'Stock bajo', icon: IconAlert },
+];
+
 export default function App() {
   const [session, setSession] = useState<Session | null>(readSession);
+  const [view, setView] = useState<View>('orders');
+  const [lowStockCount, setLowStockCount] = useState<number | null>(null);
+  const [stockVersion, setStockVersion] = useState(0);
 
   useEffect(() => {
     setToken(session?.token ?? null);
@@ -38,6 +51,28 @@ export default function App() {
     });
   }, []);
 
+  useEffect(() => {
+    if (!session) {
+      setLowStockCount(null);
+      return;
+    }
+
+    let active = true;
+
+    api
+      .listLowStock()
+      .then((supplies) => {
+        if (active) setLowStockCount(supplies.length);
+      })
+      .catch(() => {
+        // El contador es informativo: si falla, la vista muestra su error.
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [session, stockVersion]);
+
   const handleLogin = useCallback((next: Session) => {
     localStorage.setItem(SESSION_KEY, JSON.stringify(next));
     setSession(next);
@@ -46,6 +81,10 @@ export default function App() {
   const handleLogout = useCallback(() => {
     localStorage.removeItem(SESSION_KEY);
     setSession(null);
+  }, []);
+
+  const refreshStock = useCallback(() => {
+    setStockVersion((version) => version + 1);
   }, []);
 
   if (!session) {
@@ -66,15 +105,28 @@ export default function App() {
         </div>
 
         <nav className="rail-nav" aria-label="Secciones">
-          <button
-            type="button"
-            className="nav-item"
-            data-active="true"
-            aria-current="page"
-          >
-            <IconOrders size={19} />
-            <span>Órdenes</span>
-          </button>
+          {NAV.map((item) => {
+            const Icon = item.icon;
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className="nav-item"
+                data-active={view === item.id}
+                onClick={() => setView(item.id)}
+                aria-current={view === item.id ? 'page' : undefined}
+              >
+                <Icon size={19} />
+                <span>{item.label}</span>
+                {item.id === 'low-stock' && lowStockCount ? (
+                  <span className="nav-count" aria-label={`${lowStockCount} insumos`}>
+                    {lowStockCount}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
         </nav>
 
         <div className="rail-foot">
@@ -113,8 +165,37 @@ export default function App() {
       </header>
 
       <main className="main">
-        <OrdersView />
+        {view === 'orders' ? <OrdersView /> : null}
+        {view === 'supplies' ? (
+          <SuppliesView onStockChange={refreshStock} />
+        ) : null}
+        {view === 'low-stock' ? (
+          <LowStockView onStockChange={refreshStock} />
+        ) : null}
       </main>
+
+      <nav className="mobile-nav" aria-label="Secciones">
+        {NAV.map((item) => {
+          const Icon = item.icon;
+
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className="mobile-nav-item"
+              data-active={view === item.id}
+              onClick={() => setView(item.id)}
+              aria-current={view === item.id ? 'page' : undefined}
+            >
+              <Icon size={20} />
+              <span>{item.label}</span>
+              {item.id === 'low-stock' && lowStockCount ? (
+                <span className="nav-count">{lowStockCount}</span>
+              ) : null}
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }
