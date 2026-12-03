@@ -13,7 +13,7 @@ import type { Order } from '../types';
 import { IconClock, IconRefresh, IconWhatsApp } from './Icons';
 import { useToast } from './Toast';
 
-const DAY_OPTIONS = [3, 7, 14] as const;
+const DAY_OPTIONS = [0, 3, 7, 14] as const;
 
 interface BusyState {
   id: string;
@@ -22,7 +22,7 @@ interface BusyState {
 
 export function ReadyPendingView() {
   const toast = useToast();
-  const [days, setDays] = useState<number>(3);
+  const [days, setDays] = useState<number>(0);
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<BusyState | null>(null);
@@ -114,8 +114,12 @@ export function ReadyPendingView() {
           <p className="view-sub">
             {orders
               ? count === 0
-                ? `Ninguna orden lleva ${days} días esperando`
-                : `${count} ${count === 1 ? 'orden lleva' : 'órdenes llevan'} ${days} días o más en el mostrador`
+                ? days === 0
+                  ? 'No hay órdenes listas para retirar'
+                  : `Ninguna orden lleva ${days} días esperando`
+                : days === 0
+                  ? `${count} ${count === 1 ? 'orden lista' : 'órdenes listas'} para retirar`
+                  : `${count} ${count === 1 ? 'orden lleva' : 'órdenes llevan'} ${days} días o más en el mostrador`
               : 'Revisando el mostrador…'}
           </p>
         </div>
@@ -142,12 +146,14 @@ export function ReadyPendingView() {
               data-active={days === option}
               onClick={() => setDays(option)}
             >
-              {option} días
+              {option === 0 ? 'Todas' : `${option} días`}
             </button>
           ))}
         </div>
         <span className="toolbar-note">
-          Órdenes figurando como listas hace al menos {days} días.
+          {days === 0
+            ? 'Todas las órdenes en estado listo, esperando retiro.'
+            : `Órdenes figurando como listas hace al menos ${days} días.`}
         </span>
       </div>
 
@@ -179,8 +185,9 @@ export function ReadyPendingView() {
           </span>
           <h2>Nadie está esperando</h2>
           <p>
-            Ninguna orden pasó a listo hace {days} días o más sin retirar. Probá
-            con otro umbral o volvé más adelante.
+            {days === 0
+              ? 'No hay órdenes en estado listo. Cuando una pase a listo, aparece acá hasta que se retire.'
+              : `Ninguna orden pasó a listo hace ${days} días o más sin retirar. Probá con otro umbral o volvé más adelante.`}
           </p>
         </div>
       ) : null}
