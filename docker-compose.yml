@@ -1,0 +1,27 @@
+# Postgres para desarrollo local. Las credenciales salen del .env (ver .env.example).
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: zapatodo-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-zapatodo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-zapatodo}
+      POSTGRES_DB: ${POSTGRES_DB:-zapatodo}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - zapatodo_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-zapatodo} -d ${POSTGRES_DB:-zapatodo}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  zapatodo_pgdata:
