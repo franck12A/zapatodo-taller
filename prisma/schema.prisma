@@ -1,0 +1,104 @@
+// Schema de datos de Zapatodo Taller (ver SPEC.md §5).
+// Dinero en Int (pesos enteros, sin centavos) y stock en Decimal(10, 2).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  RECIBIDO
+  EN_TRABAJO
+  LISTO
+  RETIRADO
+  CANCELADO
+}
+
+enum MovementType {
+  ENTRADA
+  SALIDA
+  AJUSTE
+}
+
+model User {
+  id           String @id @default(cuid())
+  email        String @unique
+  passwordHash String
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String   // formato E.164: +5493513000000
+  createdAt DateTime @default(now())
+  orders    Order[]
+
+  @@index([phone])
+}
+
+model RepairType {
+  id           String  @id @default(cuid())
+  name         String  @unique // "Cambio de suela", "Costura", "Limpieza"...
+  defaultPrice Int     // pesos enteros
+  active       Boolean @default(true)
+  orders       Order[]
+}
+
+model Order {
+  id            String           @id @default(cuid())
+  number        Int              @unique @default(autoincrement()) // el número de la cinta
+  customerId    String
+  customer      Customer         @relation(fields: [customerId], references: [id])
+  repairTypeId  String?
+  repairType    RepairType?      @relation(fields: [repairTypeId], references: [id])
+  description   String
+  photoUrl      String?
+  price         Int
+  deposit       Int              @default(0) // seña
+  status        OrderStatus      @default(RECIBIDO)
+  estimatedDate DateTime?
+  notifiedAt    DateTime? // cuándo se avisó por WhatsApp
+  createdAt     DateTime         @default(now())
+  readyAt       DateTime?
+  pickedUpAt    DateTime?
+  history       OrderStatusLog[]
+
+  @@index([status])
+  @@index([customerId])
+}
+
+model OrderStatusLog {
+  id        String       @id @default(cuid())
+  orderId   String
+  order     Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  from      OrderStatus?
+  to        OrderStatus
+  createdAt DateTime     @default(now())
+}
+
+model Supply {
+  id        String          @id @default(cuid())
+  name      String          @unique // "Hilo negro", "Fana", "Suela goma 40"
+  unit      String // "m", "ml", "u", "kg"
+  stock     Decimal         @default(0) @db.Decimal(10, 2)
+  minStock  Decimal @default(0) @db.Decimal(10, 2) // debajo de esto, alerta
+  active    Boolean         @default(true)
+  movements StockMovement[]
+}
+
+model StockMovement {
+  id        String       @id @default(cuid())
+  supplyId  String
+  supply    Supply       @relation(fields: [supplyId], references: [id])
+  type      MovementType
+  quantity  Decimal      @db.Decimal(10, 2) // siempre positivo; el tipo define el signo
+  note      String?
+  orderId   String? // fase 2: consumo asociado a una orden
+  createdAt DateTime     @default(now())
+
+  @@index([supplyId, createdAt])
+}
