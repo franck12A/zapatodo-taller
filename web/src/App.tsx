@@ -35,6 +35,21 @@ function readSession(): Session | null {
   }
 }
 
+/**
+ * Guarda o borra la sesión y deja el token listo antes de que las vistas
+ * monten: si se seteara en un efecto del padre, la primera request de la
+ * vista hija saldría sin Authorization.
+ */
+function applySession(next: Session | null): void {
+  setToken(next?.token ?? null);
+
+  if (next) {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+  } else {
+    localStorage.removeItem(SESSION_KEY);
+  }
+}
+
 const NAV: { id: View; label: string; icon: typeof IconOrders }[] = [
   { id: 'orders', label: 'Órdenes', icon: IconOrders },
   { id: 'ready', label: 'Para retirar', icon: IconClock },
@@ -43,18 +58,19 @@ const NAV: { id: View; label: string; icon: typeof IconOrders }[] = [
 ];
 
 export default function App() {
-  const [session, setSession] = useState<Session | null>(readSession);
+  const [session, setSession] = useState<Session | null>(() => {
+    const stored = readSession();
+    setToken(stored?.token ?? null);
+
+    return stored;
+  });
   const [view, setView] = useState<View>('orders');
   const [lowStockCount, setLowStockCount] = useState<number | null>(null);
   const [stockVersion, setStockVersion] = useState(0);
 
   useEffect(() => {
-    setToken(session?.token ?? null);
-  }, [session]);
-
-  useEffect(() => {
     onUnauthorized(() => {
-      localStorage.removeItem(SESSION_KEY);
+      applySession(null);
       setSession(null);
     });
   }, []);
@@ -82,12 +98,12 @@ export default function App() {
   }, [session, stockVersion]);
 
   const handleLogin = useCallback((next: Session) => {
-    localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+    applySession(next);
     setSession(next);
   }, []);
 
   const handleLogout = useCallback(() => {
-    localStorage.removeItem(SESSION_KEY);
+    applySession(null);
     setSession(null);
   }, []);
 

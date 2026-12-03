@@ -80,6 +80,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   if (response.status === 401) {
+    // Un 401 en el login son credenciales inválidas, no una sesión vencida.
+    if (!token) {
+      throw new ApiError(await readErrorMessage(response), 401);
+    }
+
     unauthorizedHandler?.();
     throw new ApiError('Tu sesión venció. Entrá de nuevo.', 401);
   }
