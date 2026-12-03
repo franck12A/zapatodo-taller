@@ -28,7 +28,8 @@ La herramienta sigue el flujo real de una zapatería y no el de un comercio gen�
 
 - La orden se recibe en el mostrador: nombre y teléfono del cliente, qué hay que arreglar, precio en pesos enteros, seña opcional y fecha estimada de entrega.
 - El número de orden es la referencia con el cliente; se busca por nombre, teléfono o `#número`.
-- El aviso de retiro se manda a mano por WhatsApp desde el detalle de la orden y la app registra cuándo se avisó.
+- El aviso de retiro se manda a mano por WhatsApp desde el detalle de la orden o desde la lista "para retirar", y la app registra cuándo se avisó.
+- La lista "para retirar" junta las órdenes que llevan 3, 7 o 14 días en estado LISTO para insistir con el retiro; desde ahí se marca el retiro o se vuelve a avisar.
 - Los insumos se consumen al trabajar: la salida descuenta stock, la compra es una entrada y el inventario físico se corrige con un ajuste a un valor final.
 - La alerta de stock bajo se dispara cuando el stock queda igual o por debajo del mínimo de un insumo activo.
 - Todo se lee y escribe en español rioplatense; el dinero se muestra en pesos argentinos.
@@ -40,7 +41,7 @@ Implementado:
 - Login con JWT; todas las rutas salvo `POST /auth/login` exigen `Authorization: Bearer <token>`.
 - Órdenes: alta, listado con búsqueda, filtro por estado y paginación; detalle con historial y fechas; cambio de estado validado contra una tabla de transiciones (409 con mensaje que dice qué sí se puede hacer); edición; marca de aviso al cliente.
 - Insumos: alta, edición, listado, activar/desactivar; movimientos ENTRADA/SALIDA/AJUSTE transaccionales; salida mayor al stock rechazada; historial por insumo; listado de stock bajo.
-- Interfaz web: login, órdenes, insumos y stock bajo, con alta de orden e insumo y registro de movimientos.
+- Interfaz web: login, órdenes, "para retirar" (listas hace 3, 7 o 14 días), insumos y stock bajo, con alta de orden e insumo y registro de movimientos.
 
 Restricciones:
 

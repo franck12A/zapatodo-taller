@@ -1633,6 +1633,165 @@ h1 {
   animation: shimmer 1.4s linear infinite;
 }
 
+/* ---------- Para retirar ---------- */
+
+.toolbar-note {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pickup-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 15px;
+}
+
+.pickup-card {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.pickup-card header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pickup-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.pickup-number {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.tag--accent {
+  background: var(--accent-soft);
+  border-color: #e8cbb8;
+  color: var(--accent);
+}
+
+.pickup-days {
+  flex: none;
+  max-width: 90px;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  line-height: 1.25;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.pickup-days strong {
+  display: block;
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.pickup-days[data-long='true'] strong {
+  color: var(--danger);
+}
+
+.pickup-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pickup-body h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pickup-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pickup-meta a {
+  color: var(--ink-soft);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.pickup-meta a:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.pickup-desc {
+  display: -webkit-box;
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.pickup-money {
+  display: flex;
+  gap: 26px;
+  margin-top: auto;
+  padding-top: 11px;
+  border-top: 1px solid var(--line);
+}
+
+.pickup-money dt {
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.pickup-money dd {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pickup-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.pickup-actions .btn {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.pickup-card--skeleton {
+  min-height: 250px;
+  border-style: dashed;
+  background: linear-gradient(90deg, #f5efe4 25%, #fbf7ef 50%, #f5efe4 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
 /* ---------- Toasts ---------- */
 
 .toasts {
@@ -1975,6 +2134,14 @@ h1 {
 
   .stock-grid {
     grid-template-columns: 1fr;
+  }
+
+  .pickup-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .toolbar-note {
+    margin-left: 0;
   }
 }
 

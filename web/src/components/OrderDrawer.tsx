@@ -8,6 +8,7 @@ import {
   formatDateTime,
   formatMoney,
   formatPhone,
+  pickupMessage,
   whatsappLink,
 } from '../format';
 import type { Order, OrderStatus } from '../types';
@@ -52,7 +53,7 @@ export function OrderDrawer({ order, onClose, onChanged }: OrderDrawerProps) {
   async function notifyByWhatsApp() {
     const message =
       order.status === 'LISTO'
-        ? `Hola ${order.customer.name}, te escribimos de Zapatodo: tu pedido #${order.number} está listo para retirar.`
+        ? pickupMessage(order)
         : `Hola ${order.customer.name}, te escribimos de Zapatodo por tu pedido #${order.number}.`;
 
     // Se abre antes del await para que el navegador no bloquee la pestaña.

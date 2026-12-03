@@ -3,14 +3,21 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, onUnauthorized, setToken } from './api';
 import { Login } from './components/Login';
 import { OrdersView } from './components/OrdersView';
+import { ReadyPendingView } from './components/ReadyPendingView';
 import { SuppliesView } from './components/SuppliesView';
 import { LowStockView } from './components/LowStockView';
-import { IconAlert, IconBox, IconLogout, IconOrders } from './components/Icons';
+import {
+  IconAlert,
+  IconBox,
+  IconClock,
+  IconLogout,
+  IconOrders,
+} from './components/Icons';
 import type { Session } from './types';
 
 const SESSION_KEY = 'zapatodo.session';
 
-type View = 'orders' | 'supplies' | 'low-stock';
+type View = 'orders' | 'ready' | 'supplies' | 'low-stock';
 
 function readSession(): Session | null {
   try {
@@ -30,6 +37,7 @@ function readSession(): Session | null {
 
 const NAV: { id: View; label: string; icon: typeof IconOrders }[] = [
   { id: 'orders', label: 'Órdenes', icon: IconOrders },
+  { id: 'ready', label: 'Para retirar', icon: IconClock },
   { id: 'supplies', label: 'Insumos', icon: IconBox },
   { id: 'low-stock', label: 'Stock bajo', icon: IconAlert },
 ];
@@ -166,6 +174,7 @@ export default function App() {
 
       <main className="main">
         {view === 'orders' ? <OrdersView /> : null}
+        {view === 'ready' ? <ReadyPendingView /> : null}
         {view === 'supplies' ? (
           <SuppliesView onStockChange={refreshStock} />
         ) : null}

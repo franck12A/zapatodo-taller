@@ -1,4 +1,4 @@
-import type { OrderStatus } from './types';
+import type { Order, OrderStatus } from './types';
 
 const money = new Intl.NumberFormat('es-AR', {
   style: 'currency',
@@ -47,6 +47,19 @@ export function formatPhone(raw: string): string {
   }
 
   return raw;
+}
+
+export function pickupMessage(
+  order: Pick<Order, 'number' | 'customer'>,
+): string {
+  return `Hola ${order.customer.name}, te escribimos de Zapatodo: tu pedido #${order.number} está listo para retirar.`;
+}
+
+/** Días completos transcurridos desde una fecha ISO. */
+export function daysSince(iso: string): number {
+  const elapsed = Date.now() - new Date(iso).getTime();
+
+  return Math.max(0, Math.floor(elapsed / (24 * 60 * 60 * 1000)));
 }
 
 export function whatsappLink(phone: string, message: string): string {

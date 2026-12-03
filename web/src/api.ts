@@ -115,6 +115,10 @@ export const api = {
     return request<OrdersPage>(`/orders${query ? `?${query}` : ''}`);
   },
 
+  listReadyPending(days: number): Promise<Order[]> {
+    return request<Order[]>(`/orders/ready-pending?days=${days}`);
+  },
+
   createOrder(input: NewOrderInput): Promise<Order> {
     return request<Order>('/orders', {
       method: 'POST',

@@ -159,7 +159,7 @@ La aplicación es un riel fijo de 252 px a la izquierda y un área de contenido 
 
 El listado de órdenes es una grilla de cinco columnas (número, cliente y trabajo, monto y fecha, estado, acceso) que se angosta a 1120 px y colapsa a tres columnas en 720 px, donde se ocultan monto y acceso. Los insumos usan una grilla equivalente que, por debajo de 940 px, pasa a dos filas por insumo. Las tarjetas de stock bajo van de 220 a 248 px de mínimo y se vuelven una sola columna en móvil.
 
-En 940 px el riel desaparece: aparece una barra superior con la marca y el cierre de sesión, y una barra inferior fija con las tres secciones. El contenido gana 104 px de padding inferior para no quedar debajo. El login pasa de dos columnas a una en 880 px, con el panel de marca reducido a una cabecera.
+En 940 px el riel desaparece: aparece una barra superior con la marca y el cierre de sesión, y una barra inferior fija con las cuatro secciones. El contenido gana 104 px de padding inferior para no quedar debajo. El login pasa de dos columnas a una en 880 px, con el panel de marca reducido a una cabecera.
 
 Los paneles se superponen: drawer de 480 px desde la derecha para el detalle de una orden o un insumo, modal de 520 px centrado para altas y movimientos.
 
@@ -228,6 +228,12 @@ El único gesto gráfico fuera de esa norma es el marco punteado del panel de lo
 - **Shape:** fila de 72 px, botón completo, borde inferior de 1 px.
 - **Content:** número en serif, cliente y descripción truncada, monto y fecha alineados a la derecha, estado en píldora y chevron que se desplaza 2 px en hover.
 - **Signal:** un punto de cobre junto al número marca las órdenes LISTO a las que todavía no se avisó.
+
+### Pickup Card
+
+- **Shape:** tarjeta de 14 px de radio con borde de 1 px, en grilla de 300 px mínimos que pasa a una columna en móvil.
+- **Content:** número de orden, etiqueta de aviso, días de espera en Fraunces (cobre; rojo desde los 7 días), cliente, teléfono enlazado, trabajo, precio y saldo.
+- **Actions:** avisar por WhatsApp y marcar retirado, ambos de 44 px en pantalla táctil; la tarjeta desaparece de la lista al retirarse.
 
 ### Status Pill
 
