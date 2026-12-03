@@ -1211,6 +1211,16 @@ h1 {
   font-size: 12px;
 }
 
+.form-notice {
+  padding: 9px 11px;
+  border: 1px solid #ecdcbc;
+  border-radius: 9px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
 .form-error {
   padding: 9px 11px;
   border: 1px solid #eccac3;

@@ -5,9 +5,10 @@ import type { Session } from '../types';
 
 interface LoginProps {
   onLogin: (session: Session) => void;
+  notice?: string;
 }
 
-export function Login({ onLogin }: LoginProps) {
+export function Login({ onLogin, notice }: LoginProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +79,12 @@ export function Login({ onLogin }: LoginProps) {
               Usá el email y la contraseña del taller.
             </p>
           </header>
+
+          {notice ? (
+            <p className="form-notice" role="status">
+              {notice}
+            </p>
+          ) : null}
 
           <label className="field">
             <span>Email</span>

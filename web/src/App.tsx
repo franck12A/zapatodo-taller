@@ -65,12 +65,14 @@ export default function App() {
     return stored;
   });
   const [view, setView] = useState<View>('orders');
+  const [expired, setExpired] = useState(false);
   const [lowStockCount, setLowStockCount] = useState<number | null>(null);
   const [stockVersion, setStockVersion] = useState(0);
 
   useEffect(() => {
     onUnauthorized(() => {
       applySession(null);
+      setExpired(true);
       setSession(null);
     });
   }, []);
@@ -99,11 +101,13 @@ export default function App() {
 
   const handleLogin = useCallback((next: Session) => {
     applySession(next);
+    setExpired(false);
     setSession(next);
   }, []);
 
   const handleLogout = useCallback(() => {
     applySession(null);
+    setExpired(false);
     setSession(null);
   }, []);
 
@@ -112,7 +116,14 @@ export default function App() {
   }, []);
 
   if (!session) {
-    return <Login onLogin={handleLogin} />;
+    return (
+      <Login
+        onLogin={handleLogin}
+        notice={
+          expired ? 'Tu sesión venció. Entrá de nuevo.' : undefined
+        }
+      />
+    );
   }
 
   return (
