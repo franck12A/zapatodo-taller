@@ -1,0 +1,34 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+
+import { CreateSupplyDto } from './dto/create-supply.dto';
+import { ListSuppliesQueryDto } from './dto/list-supplies.query';
+import { UpdateSupplyDto } from './dto/update-supply.dto';
+import { SuppliesService } from './supplies.service';
+
+@Controller('supplies')
+export class SuppliesController {
+  constructor(private readonly suppliesService: SuppliesService) {}
+
+  @Post()
+  create(@Body() dto: CreateSupplyDto) {
+    return this.suppliesService.create(dto);
+  }
+
+  @Get()
+  findAll(@Query() query: ListSuppliesQueryDto) {
+    return this.suppliesService.findAll(query);
+  }
+
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() dto: UpdateSupplyDto) {
+    return this.suppliesService.update(id, dto);
+  }
+}
