@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T16:55:00Z",
+  "title": "Design System: Zapatodo Taller",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Cobre de herramienta",
+        "canonical": "#a8481f"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta de mostrador",
+        "canonical": "#1b1714"
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Papel de taller",
+        "canonical": "#f3eee4"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Superficie",
+        "canonical": "#fffdf9"
+      },
+      "rail": {
+        "role": "neutral",
+        "displayName": "Riel oscuro",
+        "canonical": "#1e1a16"
+      },
+      "ok": {
+        "role": "secondary",
+        "displayName": "Verde de retiro",
+        "canonical": "#3f6a4c"
+      },
+      "amber": {
+        "role": "secondary",
+        "displayName": "Ámbar de ingreso",
+        "canonical": "#8a6116"
+      },
+      "danger": {
+        "role": "secondary",
+        "displayName": "Rojo de alerta",
+        "canonical": "#a3372c"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Títulos de vista y cifras que se comparan."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texto de interfaz, filas y formularios."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Encabezados de tabla y rótulos de sección."
+      }
+    },
+    "shadows": [
+      {
+        "name": "panel-flotante",
+        "value": "0 24px 60px -28px rgba(35, 26, 18, 0.45)",
+        "purpose": "Modales y toasts que flotan sobre el papel."
+      },
+      {
+        "name": "drawer-lateral",
+        "value": "-30px 0 70px -40px rgba(28, 22, 16, 0.55)",
+        "purpose": "Panel de detalle que entra desde la derecha."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Entradas, hover y press de controles."
+      },
+      {
+        "name": "ease-drawer",
+        "value": "cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "Entrada del drawer lateral."
+      },
+      {
+        "name": "press",
+        "value": "140ms",
+        "purpose": "Feedback de presión en botones, scale(0.97)."
+      },
+      {
+        "name": "modal",
+        "value": "220ms",
+        "purpose": "Entrada del modal desde scale(0.96)."
+      },
+      {
+        "name": "drawer",
+        "value": "320ms",
+        "purpose": "Entrada del panel de detalle."
+      }
+    ],
+    "breakpoints": [
+      { "name": "orders-tight", "value": "1120px" },
+      { "name": "rail-to-mobile", "value": "940px" },
+      { "name": "login-single", "value": "880px" },
+      { "name": "single-column", "value": "720px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Una sola acción primaria por vista: nueva orden, crear, registrar.",
+      "html": "<button class=\"ds-btn-primary\">Nueva orden</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 10px; background: var(--ink); color: var(--paper-lift); font: 600 13.5px/1 Inter, system-ui, sans-serif; cursor: pointer; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease, border-color 160ms ease; } .ds-btn-primary:hover { background: #362c22; border-color: #362c22; } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Acción de apoyo con borde sobre superficie; nunca compite con la primaria.",
+      "html": "<button class=\"ds-btn-secondary\">Cancelar</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); font: 600 13.5px/1 Inter, system-ui, sans-serif; cursor: pointer; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms ease; } .ds-btn-secondary:hover { border-color: var(--muted); } .ds-btn-secondary:active { transform: scale(0.97); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Campo con etiqueta visible arriba y anillo de foco en cobre.",
+      "html": "<label class=\"ds-field\"><span>Cliente</span><input class=\"ds-input\" placeholder=\"Nombre y apellido\" /></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; color: var(--ink-soft); font: 600 12px/1.4 Inter, system-ui, sans-serif; } .ds-input { width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; color: var(--ink); font: 400 14px/1.4 Inter, system-ui, sans-serif; transition: border-color 150ms ease, box-shadow 150ms ease; } .ds-input::placeholder { color: var(--muted); } .ds-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(168, 72, 31, 0.13); }"
+    },
+    {
+      "name": "Order Row",
+      "kind": "custom",
+      "description": "Fila de listado: número en serif, cliente y trabajo, monto, estado y acceso.",
+      "html": "<button class=\"ds-order-row\"><span class=\"ds-order-num\">#12</span><span class=\"ds-order-body\"><span class=\"ds-order-customer\">Ana Gómez</span><span class=\"ds-order-desc\">Zapatillas con la suela despegada</span></span><span class=\"ds-order-side\"><span class=\"ds-order-amount\">$ 32.000</span><span class=\"ds-order-date\">3 dic 2026</span></span><span class=\"ds-pill\" data-status=\"LISTO\"><span class=\"ds-pill-dot\"></span>Listo</span></button>",
+      "css": ".ds-order-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) 120px 132px; align-items: center; gap: 16px; width: 100%; padding: 15px 20px; border: none; border-bottom: 1px solid var(--line); background: var(--surface); text-align: left; cursor: pointer; transition: background-color 140ms ease; } .ds-order-row:hover { background: #faf5ec; } .ds-order-num { font: 600 15px/1 Fraunces, Georgia, serif; color: var(--muted); } .ds-order-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .ds-order-customer { font: 600 14.5px/1.3 Inter, system-ui, sans-serif; color: var(--ink); } .ds-order-desc { font: 400 12.5px/1.4 Inter, system-ui, sans-serif; color: var(--muted); } .ds-order-side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; } .ds-order-amount { font: 600 13.5px/1.4 Inter, system-ui, sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; } .ds-order-date { font: 400 11.5px/1.4 Inter, system-ui, sans-serif; color: var(--muted); } .ds-pill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid #cde2d2; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font: 600 11.5px/1 Inter, system-ui, sans-serif; } .ds-pill-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }"
+    },
+    {
+      "name": "Supply Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Tarjeta de stock bajo con cifra en serif, mínimo y barra de reposición.",
+      "html": "<article class=\"ds-supply-card\"><header><h3>Suela de goma N°40</h3><span class=\"ds-badge\">Bajo</span></header><p class=\"ds-stock\"><strong>9</strong><span>u</span></p><p class=\"ds-stock-min\">Mínimo 10 u</p><div class=\"ds-meter\"><span></span></div><button class=\"ds-card-action\">Reponer 1 u</button></article>",
+      "css": ".ds-supply-card { display: flex; flex-direction: column; gap: 9px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font-family: Inter, system-ui, sans-serif; } .ds-supply-card header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; } .ds-supply-card h3 { margin: 0; font: 600 14.5px/1.3 Inter, system-ui, sans-serif; color: var(--ink); } .ds-badge { padding: 3px 9px; border: 1px solid #eccac3; border-radius: 999px; background: var(--danger-soft); color: var(--danger); font: 600 11px/1.2 Inter, system-ui, sans-serif; } .ds-stock { display: flex; align-items: baseline; gap: 6px; margin: 0; } .ds-stock strong { font: 600 34px/1 Fraunces, Georgia, serif; color: var(--ink); font-variant-numeric: tabular-nums; } .ds-stock span { color: var(--muted); font-size: 12px; } .ds-stock-min { margin: 0; color: var(--muted); font-size: 12px; } .ds-meter { height: 6px; border-radius: 999px; background: #eee6d9; overflow: hidden; } .ds-meter span { display: block; width: 90%; height: 100%; background: linear-gradient(90deg, #c8693c, #a3372c); } .ds-card-action { height: 32px; margin-top: 4px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font: 600 12.5px/1 Inter, system-ui, sans-serif; cursor: pointer; } .ds-card-action:hover { border-color: var(--muted); } .ds-card-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Status Pill",
+      "kind": "chip",
+      "description": "Estado escrito con punto de color; cinco variantes de la orden.",
+      "html": "<div class=\"ds-pills\"><span class=\"ds-pill\" data-status=\"RECIBIDO\"><span class=\"ds-pill-dot\"></span>Recibido</span><span class=\"ds-pill\" data-status=\"EN_TRABAJO\"><span class=\"ds-pill-dot\"></span>En trabajo</span><span class=\"ds-pill\" data-status=\"LISTO\"><span class=\"ds-pill-dot\"></span>Listo</span><span class=\"ds-pill\" data-status=\"RETIRADO\"><span class=\"ds-pill-dot\"></span>Retirado</span><span class=\"ds-pill\" data-status=\"CANCELADO\"><span class=\"ds-pill-dot\"></span>Cancelado</span></div>",
+      "css": ".ds-pills { display: flex; flex-wrap: wrap; gap: 8px; font-family: Inter, system-ui, sans-serif; } .ds-pill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid transparent; border-radius: 999px; font: 600 11.5px/1 Inter, system-ui, sans-serif; } .ds-pill-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; } .ds-pill[data-status=\"RECIBIDO\"] { background: var(--amber-soft); border-color: #ecdcbc; color: var(--amber); } .ds-pill[data-status=\"EN_TRABAJO\"] { background: #f7e5d5; border-color: #eccfba; color: #8f4a1f; } .ds-pill[data-status=\"LISTO\"] { background: var(--ok-soft); border-color: #cde2d2; color: var(--ok); } .ds-pill[data-status=\"RETIRADO\"] { background: #f0ece4; border-color: var(--line); color: var(--muted); } .ds-pill[data-status=\"CANCELADO\"] { background: var(--danger-soft); border-color: #eccac3; color: var(--danger); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "El mostrador de cuero",
+    "overview": "La interfaz se imagina como el mostrador de un taller: una superficie de papel cálida donde se apoyan las órdenes, un riel oscuro como el banco de trabajo al fondo y el cobre de las suelas y las herramientas como única marca de color. No hay fotografías ni ilustraciones: lo que se ve son los datos del taller, puestos en una jerarquía que se lee de pie y de reojo. La densidad es la de una herramienta en uso, no la de un sitio de marketing. Las cifras que se comparan van en serif y con números de ancho fijo; el estado siempre se escribe además de colorearse. El cobre aparece poco y esa rareza es la que lo vuelve señal.",
+    "keyCharacteristics": [
+      "Papel cálido de fondo, tinta casi negra para texto y acciones, cobre para señalar.",
+      "Fraunces para títulos y cifras; Inter para todo lo que se lee rápido.",
+      "Superficies planas con borde de 1 px; la sombra se reserva para lo que se superpone.",
+      "Estado con etiqueta y punto de color, nunca solo color.",
+      "Controles de 44 px en pantalla táctil y foco visible en todo lo interactivo."
+    ],
+    "rules": [
+      {
+        "name": "La regla del cobre escaso",
+        "body": "El cobre no pasa del 10% de una pantalla. Si dos elementos compiten por él, uno deja de ser importante.",
+        "section": "colors"
+      },
+      {
+        "name": "La regla del estado escrito",
+        "body": "Un estado lleva siempre su palabra; el color y el punto lo refuerzan, nunca lo reemplazan.",
+        "section": "colors"
+      },
+      {
+        "name": "La regla de las cifras en Fraunces",
+        "body": "Todo número que se compara se compone en Fraunces con ancho fijo. Un precio o un stock en la sans se lee como texto, no como dato.",
+        "section": "typography"
+      },
+      {
+        "name": "La regla de una sola elevación",
+        "body": "Borde o sombra, nunca ambos. Una tarjeta con borde no lleva sombra; un panel con sombra no lleva borde.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do apoyar tarjetas y listados sobre papel con borde de 1 px; reservar la sombra para paneles flotantes.",
+      "Do componer precios, stock, saldos y números de orden en Fraunces con tabular-nums.",
+      "Do escribir el estado junto al color en cada píldora y usar el cobre en menos del 10% de la pantalla.",
+      "Do mantener 44 px de alto en controles táctiles y un anillo de foco de cobre visible."
+    ],
+    "donts": [
+      "Don't combinar borde y sombra en la misma superficie.",
+      "Don't poner un antetítulo o kicker sobre el h1; el título carga solo con su tamaño.",
+      "Don't comunicar un estado solo con color: siempre etiqueta y punto.",
+      "Don't animar height, width, margin o top/left; solo transform y opacity.",
+      "Don't anidar tarjetas ni usar tarjetas como estructura de página."
+    ]
+  }
+}
