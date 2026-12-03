@@ -152,4 +152,54 @@ describe('Supplies (e2e)', () => {
 
     expect(active.body).toHaveLength(2);
   });
+
+  it('lista solo los insumos activos con stock bajo', async () => {
+    // Apaga los insumos de las pruebas anteriores para aislar la alerta.
+    const existing = await request(app.getHttpServer())
+      .get('/supplies')
+      .set(authorized())
+      .expect(200);
+
+    for (const supply of existing.body as { id: string }[]) {
+      await request(app.getHttpServer())
+        .patch(`/supplies/${supply.id}`)
+        .set(authorized())
+        .send({ active: false })
+        .expect(200);
+    }
+
+    const supplies = [
+      // En el mínimo justo: entra en la alerta.
+      { name: 'Cordón', unit: 'm', stock: 1, minStock: 1 },
+      // Sin stock y con mínimo: entra.
+      { name: 'Suela goma 40', unit: 'u', stock: 0, minStock: 3 },
+      // Por encima del mínimo: no entra.
+      { name: 'Fábrica de cuero', unit: 'm', stock: 10, minStock: 2 },
+      // Inactivo: no entra aunque esté bajo.
+      { name: 'Cera', unit: 'u', stock: 0, minStock: 5, active: false },
+    ];
+
+    for (const supply of supplies) {
+      await request(app.getHttpServer())
+        .post('/supplies')
+        .set(authorized())
+        .send(supply)
+        .expect(201);
+    }
+
+    const response = await request(app.getHttpServer())
+      .get('/supplies/low-stock')
+      .set(authorized())
+      .expect(200);
+
+    expect(
+      (response.body as { name: string; active: boolean }[]).map(
+        (supply) => supply.name,
+      ),
+    ).toEqual(['Cordón', 'Suela goma 40']);
+
+    expect(
+      (response.body as { active: boolean }[]).every((supply) => supply.active),
+    ).toBe(true);
+  });
 });

@@ -28,6 +28,12 @@ export class SuppliesController {
     return this.suppliesService.findAll(query);
   }
 
+  // Declarada antes de las rutas con :id para que "low-stock" no se tome como id.
+  @Get('low-stock')
+  findLowStock() {
+    return this.suppliesService.findLowStock();
+  }
+
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateSupplyDto) {
     return this.suppliesService.update(id, dto);

@@ -80,6 +80,21 @@ export class SuppliesService {
     return supplies.map((supply) => this.serialize(supply));
   }
 
+  /**
+   * Insumos activos que están en el mínimo o por debajo. Stock y mínimo son
+   * columnas distintas, así que la comparación va en SQL y no en memoria.
+   */
+  async findLowStock() {
+    const supplies = await this.prisma.$queryRaw<Supply[]>`
+      SELECT id, name, unit, stock, "minStock", active
+      FROM "Supply"
+      WHERE active = true AND stock <= "minStock"
+      ORDER BY name ASC
+    `;
+
+    return supplies.map((supply) => this.serialize(supply));
+  }
+
   async update(id: string, dto: UpdateSupplyDto) {
     try {
       const supply = await this.prisma.supply.update({
