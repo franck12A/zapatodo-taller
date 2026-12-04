@@ -35,6 +35,9 @@ process.env.JWT_EXPIRES_IN ??= '7d';
 // Rondas bajas: acá el hash solo tiene que verificar, no resistir fuerza bruta.
 // Se fuerza para que el .env del desarrollador no vuelva lentos los e2e.
 process.env.BCRYPT_ROUNDS = '4';
-// Límite fijo y chico para que el test de 429 sea determinista.
-process.env.LOGIN_THROTTLE_LIMIT ??= '5';
-process.env.LOGIN_THROTTLE_TTL_MS ??= '60000';
+// Límite alto por defecto: el .env del desarrollador puede traer uno chico y
+// hacer fallar logins válidos de los specs que no prueban el rate limit. El
+// único spec que prueba el 429 (auth-rate-limit) se pone su propio límite
+// chico antes de crear la app.
+process.env.LOGIN_THROTTLE_LIMIT = '1000';
+process.env.LOGIN_THROTTLE_TTL_MS = '60000';

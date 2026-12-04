@@ -15,9 +15,14 @@ describe('Rate limit del login (e2e)', () => {
   let limit: number;
 
   beforeAll(async () => {
+    // Su propia app y su propio límite chico: el 429 queda determinista y no
+    // depende del límite alto que el setup deja para el resto de los e2e.
+    process.env.LOGIN_THROTTLE_LIMIT = '3';
+    process.env.LOGIN_THROTTLE_TTL_MS = '60000';
+
     app = await createTestApp();
     await resetDatabase(app.get(PrismaService));
-    limit = Number(process.env.LOGIN_THROTTLE_LIMIT ?? 5);
+    limit = Number(process.env.LOGIN_THROTTLE_LIMIT);
   });
 
   afterAll(async () => {

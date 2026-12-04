@@ -35,12 +35,8 @@ export class LoginRateLimitGuard implements CanActivate {
   constructor(private readonly configService: ConfigService) {}
 
   canActivate(context: ExecutionContext): boolean {
-    const limit = Number(
-      this.configService.get<number>('LOGIN_THROTTLE_LIMIT', 5),
-    );
-    const ttlMs = Number(
-      this.configService.get<number>('LOGIN_THROTTLE_TTL_MS', 60_000),
-    );
+    const limit = this.readPositiveInt('LOGIN_THROTTLE_LIMIT', 5);
+    const ttlMs = this.readPositiveInt('LOGIN_THROTTLE_TTL_MS', 60_000);
 
     const request = context.switchToHttp().getRequest<RateLimitedRequest>();
     const key = request.ip ?? 'sin-ip';
@@ -69,6 +65,20 @@ export class LoginRateLimitGuard implements CanActivate {
     }
 
     return true;
+  }
+
+  /**
+   * process.env primero: ConfigModule valida y cachea el entorno al importar
+   * el módulo, así que un límite fijado después (el chico que usa el e2e del
+   * 429) no llegaría por ConfigService.
+   */
+  private readPositiveInt(name: string, fallback: number): number {
+    const raw = process.env[name];
+    const value = Number(
+      raw ?? this.configService.get<number>(name, fallback),
+    );
+
+    return Number.isFinite(value) && value > 0 ? value : fallback;
   }
 
   private pruneExpired(now: number): void {
