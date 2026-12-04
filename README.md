@@ -25,8 +25,29 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
+Cada vista tiene su URL y aguanta un refresh o un link directo:
+`/ordenes`, `/para-retirar`, `/insumos`, `/stock-bajo`. Cualquier otra ruta cae
+en `/ordenes`.
+
+La app es una **PWA instalable** (manifest, service worker y acceso offline del
+shell). El service worker precachea solo los archivos estáticos: **las respuestas
+de `/api` nunca se cachean**, para que el stock y las órdenes siempre sean frescos.
+Para probarla hace falta el build de producción (`npm run preview`), porque en
+desarrollo el service worker está desactivado.
+
 Para generar el build estático: `npm run build` (queda en `web/dist`). Si la API
 no se sirve bajo `/api`, se puede apuntar a otra URL con `VITE_API_URL`.
+
+### íconos y tests
+
+```bash
+npm run icons      # regenera public/icons/*.png (script Node, sin dependencias)
+npm test           # Vitest + Testing Library (router, cliente API y diálogos)
+npm run typecheck
+```
+
+Los íconos salen de la misma marca que `public/favicon.svg`; si cambia la marca,
+se toca `scripts/generate-icons.mjs` y se vuelve a correr `npm run icons`.
 
 ## Variables de entorno
 

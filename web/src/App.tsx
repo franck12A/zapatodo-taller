@@ -13,11 +13,17 @@ import {
   IconLogout,
   IconOrders,
 } from './components/Icons';
+import {
+  navigate,
+  replacePath,
+  usePath,
+  VIEW_PATHS,
+  viewForPath,
+  type ViewId,
+} from './router';
 import type { Session } from './types';
 
 const SESSION_KEY = 'zapatodo.session';
-
-type View = 'orders' | 'ready' | 'supplies' | 'low-stock';
 
 function readSession(): Session | null {
   try {
@@ -50,12 +56,32 @@ function applySession(next: Session | null): void {
   }
 }
 
-const NAV: { id: View; label: string; icon: typeof IconOrders }[] = [
+const NAV: { id: ViewId; label: string; icon: typeof IconOrders }[] = [
   { id: 'orders', label: 'Órdenes', icon: IconOrders },
   { id: 'ready', label: 'Para retirar', icon: IconClock },
   { id: 'supplies', label: 'Insumos', icon: IconBox },
-  { id: 'low-stock', label: 'Stock bajo', icon: IconAlert },
+  { id: 'lowStock', label: 'Stock bajo', icon: IconAlert },
 ];
+
+/** Click normal navega en la SPA; con modificador se deja abrir en otra pestaña. */
+function handleNavClick(
+  event: React.MouseEvent<HTMLAnchorElement>,
+  path: string,
+): void {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  ) {
+    return;
+  }
+
+  event.preventDefault();
+  navigate(path);
+}
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(() => {
@@ -64,7 +90,8 @@ export default function App() {
 
     return stored;
   });
-  const [view, setView] = useState<View>('orders');
+  const path = usePath();
+  const view = viewForPath(path);
   const [expired, setExpired] = useState(false);
   const [lowStockCount, setLowStockCount] = useState<number | null>(null);
   const [stockVersion, setStockVersion] = useState(0);
@@ -76,6 +103,12 @@ export default function App() {
       setSession(null);
     });
   }, []);
+
+  // Deja siempre una URL canónica (/ → /ordenes, rutas viejas → su vista).
+  useEffect(() => {
+    replacePath(VIEW_PATHS[view]);
+    window.scrollTo({ top: 0 });
+  }, [path, view]);
 
   useEffect(() => {
     if (!session) {
@@ -144,22 +177,22 @@ export default function App() {
             const Icon = item.icon;
 
             return (
-              <button
+              <a
                 key={item.id}
-                type="button"
                 className="nav-item"
+                href={VIEW_PATHS[item.id]}
                 data-active={view === item.id}
-                onClick={() => setView(item.id)}
                 aria-current={view === item.id ? 'page' : undefined}
+                onClick={(event) => handleNavClick(event, VIEW_PATHS[item.id])}
               >
                 <Icon size={19} />
                 <span>{item.label}</span>
-                {item.id === 'low-stock' && lowStockCount ? (
+                {item.id === 'lowStock' && lowStockCount ? (
                   <span className="nav-count" aria-label={`${lowStockCount} insumos`}>
                     {lowStockCount}
                   </span>
                 ) : null}
-              </button>
+              </a>
             );
           })}
         </nav>
@@ -205,32 +238,34 @@ export default function App() {
         {view === 'supplies' ? (
           <SuppliesView onStockChange={refreshStock} />
         ) : null}
-        {view === 'low-stock' ? (
+        {view === 'lowStock' ? (
           <LowStockView onStockChange={refreshStock} />
         ) : null}
       </main>
 
       <nav className="mobile-nav" aria-label="Secciones">
         {NAV.map((item) => {
-          const Icon = item.icon;
+            const Icon = item.icon;
 
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className="mobile-nav-item"
-              data-active={view === item.id}
-              onClick={() => setView(item.id)}
-              aria-current={view === item.id ? 'page' : undefined}
-            >
-              <Icon size={20} />
-              <span>{item.label}</span>
-              {item.id === 'low-stock' && lowStockCount ? (
-                <span className="nav-count">{lowStockCount}</span>
-              ) : null}
-            </button>
-          );
-        })}
+            return (
+              <a
+                key={item.id}
+                className="mobile-nav-item"
+                href={VIEW_PATHS[item.id]}
+                data-active={view === item.id}
+                aria-current={view === item.id ? 'page' : undefined}
+                onClick={(event) =>
+                  handleNavClick(event, VIEW_PATHS[item.id])
+                }
+              >
+                <Icon size={20} />
+                <span>{item.label}</span>
+                {item.id === 'lowStock' && lowStockCount ? (
+                  <span className="nav-count">{lowStockCount}</span>
+                ) : null}
+              </a>
+            );
+          })}
       </nav>
     </div>
   );

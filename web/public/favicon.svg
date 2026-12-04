@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Zapatodo">
+  <rect width="64" height="64" rx="14" fill="#1e1a16" />
+  <path
+    d="M17 16 H47 V24 L28 40 H47 V48 H17 V40 L36 24 H17 Z"
+    fill="#a8481f"
+  />
+</svg>
