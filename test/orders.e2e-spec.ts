@@ -269,6 +269,45 @@ describe('Orders (e2e)', () => {
     expect(emptyPage.body.meta.total).toBe(2);
   });
 
+  it('busca por teléfono aunque el número no entre en un Int4', async () => {
+    // El teléfono con código de país superaba el rango de Order.number y
+    // Prisma fallaba con "Unable to fit integer value ... into an INT4".
+    for (const phone of ['+5493513000000', '3513000000', '351 300-0000']) {
+      const response = await request(app.getHttpServer())
+        .get(`/orders?q=${encodeURIComponent(phone)}`)
+        .set(authorized())
+        .expect(200);
+
+      expect(response.body.meta.total).toBe(2);
+    }
+
+    // Un número enorme no es teléfono ni orden: 200 y vacío, nunca 500.
+    const huge = await request(app.getHttpServer())
+      .get(`/orders?q=${encodeURIComponent('99999999999999')}`)
+      .set(authorized())
+      .expect(200);
+
+    expect(huge.body.data).toHaveLength(0);
+
+    const byName = await request(app.getHttpServer())
+      .get('/orders?q=Ana')
+      .set(authorized())
+      .expect(200);
+
+    expect(byName.body.meta.total).toBe(2);
+
+    // El número de orden real se sigue encontrando, con y sin "#".
+    for (const q of ['1', '#1']) {
+      const byNumber = await request(app.getHttpServer())
+        .get(`/orders?q=${encodeURIComponent(q)}`)
+        .set(authorized())
+        .expect(200);
+
+      expect(byNumber.body.meta.total).toBe(1);
+      expect(byNumber.body.data[0].id).toBe(orderId);
+    }
+  });
+
   it('PATCH actualiza datos pero nunca el estado', async () => {
     const updated = await request(app.getHttpServer())
       .patch(`/orders/${orderId}`)

@@ -19,6 +19,9 @@ import {
 /** Tamaño de página fijo del listado: la API solo recibe `page`. */
 export const ORDERS_PAGE_SIZE = 20;
 
+/** Techo de la columna `Int4` de `Order.number`: por encima, Postgres falla. */
+const ORDER_NUMBER_MAX = 2_147_483_647;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_READY_PENDING_DAYS = 3;
 
@@ -284,23 +287,48 @@ export class OrdersService {
       return where;
     }
 
-    const asNumber = Number(q.replace(/^#/, ''));
-    const digits = q.replace(/\D/g, '');
-    const or: Prisma.OrderWhereInput[] = [
-      { customer: { name: { contains: q, mode: 'insensitive' } } },
-    ];
-
-    if (Number.isInteger(asNumber) && asNumber > 0) {
-      or.push({ number: asNumber });
-    }
-
-    if (digits.length >= 3) {
-      or.push({ customer: { phone: { contains: digits } } });
-    }
-
-    where.OR = or;
+    where.OR = this.buildSearchConditions(q);
 
     return where;
+  }
+
+  /**
+   * Un `q` puede ser número de orden, teléfono o nombre. El número se usa solo
+   * si son únicamente dígitos y entra en un Int4: `Order.number` es `Int4` y un
+   * teléfono con código de país rompía la consulta entera. Si el texto tiene
+   * forma de teléfono se normaliza con la misma función que el alta; si no, se
+   * busca por nombre.
+   */
+  private buildSearchConditions(q: string): Prisma.OrderWhereInput[] {
+    const conditions: Prisma.OrderWhereInput[] = [];
+    const numeric = q.replace(/^#/, '').trim();
+
+    if (/^\d+$/.test(numeric)) {
+      const orderNumber = Number(numeric);
+
+      if (orderNumber > 0 && orderNumber <= ORDER_NUMBER_MAX) {
+        conditions.push({ number: orderNumber });
+      }
+    }
+
+    const digits = q.replace(/\D/g, '');
+    const looksLikePhone = /^[+\d\s()-]+$/.test(q) && digits.length >= 3;
+
+    if (looksLikePhone) {
+      const normalized = normalizePhone(q);
+
+      if (normalized) {
+        conditions.push({ customer: { phone: { contains: normalized } } });
+      }
+
+      conditions.push({ customer: { phone: { contains: digits } } });
+    } else {
+      conditions.push({
+        customer: { name: { contains: q, mode: 'insensitive' } },
+      });
+    }
+
+    return conditions;
   }
 
   private normalizePhoneOrThrow(raw: string): string {
