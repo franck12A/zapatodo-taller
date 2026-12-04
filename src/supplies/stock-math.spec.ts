@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import {
   buildInactiveSupplyMessage,
   buildInsufficientStockMessage,
+  composeMovementNote,
   computeAdjustmentDifference,
   formatAdjustmentNote,
   toStockDecimalString,
@@ -27,19 +28,59 @@ describe('stock math', () => {
 
   describe('computeAdjustmentDifference', () => {
     it('devuelve la diferencia cuando el ajuste sube el stock', () => {
-      expect(computeAdjustmentDifference('9.00', '12.00')).toBe(3);
+      expect(computeAdjustmentDifference('9.00', '12.00').toFixed(2)).toBe(
+        '3.00',
+      );
     });
 
     it('devuelve la diferencia negativa cuando el ajuste baja el stock', () => {
-      expect(computeAdjustmentDifference('8.00', '2.50')).toBe(-5.5);
+      expect(computeAdjustmentDifference('8.00', '2.50').toFixed(2)).toBe(
+        '-5.50',
+      );
     });
 
     it('no arrastra decimales de más', () => {
-      expect(computeAdjustmentDifference('0.10', '0.30')).toBe(0.2);
+      expect(computeAdjustmentDifference('0.10', '0.30').toFixed(2)).toBe(
+        '0.20',
+      );
+      expect(computeAdjustmentDifference('1.05', '2.10').toFixed(2)).toBe(
+        '1.05',
+      );
     });
 
     it('devuelve 0 cuando el ajuste deja el stock igual', () => {
-      expect(computeAdjustmentDifference(new Prisma.Decimal('4.25'), 4.25)).toBe(0);
+      expect(
+        computeAdjustmentDifference(
+          new Prisma.Decimal('4.25'),
+          4.25,
+        ).isZero(),
+      ).toBe(true);
+    });
+
+    it('trabaja con Decimal: el error del float no aparece', () => {
+      // Con number, 99999999.99 - 99999998.98 da 1.0099999904632568.
+      expect(
+        computeAdjustmentDifference('99999998.98', '99999999.99').toFixed(2),
+      ).toBe('1.01');
+    });
+  });
+
+  describe('composeMovementNote', () => {
+    it('usa la nota automática cuando el usuario no escribió nada', () => {
+      expect(composeMovementNote('Ajuste de 9.00 a 12.00')).toBe(
+        'Ajuste de 9.00 a 12.00',
+      );
+    });
+
+    it('agrega la nota del usuario al final, sin reemplazar la automática', () => {
+      expect(
+        composeMovementNote('Ajuste de 9.00 a 12.00', ' Recuento mensual '),
+      ).toBe('Ajuste de 9.00 a 12.00 — Recuento mensual');
+    });
+
+    it('deja la nota del usuario cuando no hay automática', () => {
+      expect(composeMovementNote(undefined, 'Compra')).toBe('Compra');
+      expect(composeMovementNote(undefined, '   ')).toBeUndefined();
     });
   });
 

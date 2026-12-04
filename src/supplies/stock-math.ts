@@ -1,10 +1,10 @@
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 
 /** Valor de stock tal como viene de Prisma, de un DTO o de una consulta cruda. */
 export type StockValue = Prisma.Decimal | number | string;
 
-function asNumber(value: StockValue): number {
-  return Number(value.toString());
+function toDecimal(value: StockValue): Prisma.Decimal {
+  return new Prisma.Decimal(value.toString());
 }
 
 /**
@@ -12,23 +12,41 @@ function asNumber(value: StockValue): number {
  * decimales, así el cliente no depende de cómo serializa Prisma.
  */
 export function toStockString(value: StockValue): string {
-  return asNumber(value).toFixed(2);
+  return toDecimal(value).toFixed(2);
 }
 
 /** String apto para columnas Decimal, sin arrastrar la notación de un float. */
-export function toStockDecimalString(value: number): string {
-  return value.toFixed(2);
+export function toStockDecimalString(value: StockValue): string {
+  return toDecimal(value).toFixed(2);
 }
 
 /**
- * Diferencia de un ajuste, redondeada a centavos. Puede ser negativa: el
- * movimiento guarda el valor absoluto y la nota deja el antes y el después.
+ * Diferencia de un ajuste, en Decimal y con signo: el movimiento guarda el
+ * valor absoluto y la nota deja el antes y el después. No se usa aritmética
+ * de `number` para no arrastrar el error de los flotantes.
  */
 export function computeAdjustmentDifference(
   previous: StockValue,
   target: StockValue,
-): number {
-  return Math.round((asNumber(target) - asNumber(previous)) * 100) / 100;
+): Prisma.Decimal {
+  return toDecimal(target).minus(toDecimal(previous));
+}
+
+/**
+ * Nota del historial: el "de X a Y" del ajuste siempre va, y lo que haya
+ * escrito el usuario se agrega al final en vez de reemplazarlo.
+ */
+export function composeMovementNote(
+  automaticNote: string | undefined,
+  userNote?: string,
+): string | undefined {
+  const own = userNote?.trim();
+
+  if (!automaticNote) {
+    return own || undefined;
+  }
+
+  return own ? `${automaticNote} — ${own}` : automaticNote;
 }
 
 /** Texto del historial cuando el ajuste no trae nota propia. */

@@ -15,6 +15,7 @@ import type { UpdateSupplyDto } from './dto/update-supply.dto';
 import {
   buildInactiveSupplyMessage,
   buildInsufficientStockMessage,
+  composeMovementNote,
   computeAdjustmentDifference,
   formatAdjustmentNote,
   toStockDecimalString,
@@ -298,7 +299,7 @@ export class SuppliesService {
       tx,
       supplyId,
       dto,
-      Math.abs(difference).toFixed(2),
+      difference.abs().toFixed(2),
       defaultNote,
     );
 
@@ -317,7 +318,7 @@ export class SuppliesService {
         supplyId,
         type: dto.type,
         quantity,
-        note: dto.note?.trim() || defaultNote,
+        note: composeMovementNote(defaultNote, dto.note),
         orderId: dto.orderId ?? null,
       },
     });

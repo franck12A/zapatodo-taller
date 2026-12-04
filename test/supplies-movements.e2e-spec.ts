@@ -208,7 +208,49 @@ describe('Stock movements (e2e)', () => {
     expect(response.body.supply.stock).toBe('12.00');
     expect(response.body.movement).toMatchObject({
       quantity: '4.00',
-      note: 'Recuento mensual',
+      // La nota automática siempre va; la del usuario se agrega al final.
+      note: 'Ajuste de 8.00 a 12.00 — Recuento mensual',
+    });
+  });
+
+  it('ajusta el stock a cero y deja la diferencia completa', async () => {
+    const created = await request(server())
+      .post('/supplies')
+      .set(authorized())
+      .send({ name: 'Cordón fino', unit: 'm', stock: 6.25 })
+      .expect(201);
+
+    const response = await request(server())
+      .post(`/supplies/${created.body.id}/movements`)
+      .set(authorized())
+      .send({ type: MovementType.AJUSTE, stock: 0 })
+      .expect(201);
+
+    expect(response.body.supply.stock).toBe('0.00');
+    expect(response.body.movement).toMatchObject({
+      type: MovementType.AJUSTE,
+      quantity: '6.25',
+      note: 'Ajuste de 6.25 a 0.00',
+    });
+  });
+
+  it('ajusta a un valor con centavos sin perder precisión', async () => {
+    const created = await request(server())
+      .post('/supplies')
+      .set(authorized())
+      .send({ name: 'Remache', unit: 'u', stock: 1.1 })
+      .expect(201);
+
+    const response = await request(server())
+      .post(`/supplies/${created.body.id}/movements`)
+      .set(authorized())
+      .send({ type: MovementType.AJUSTE, stock: 3.75 })
+      .expect(201);
+
+    expect(response.body.supply.stock).toBe('3.75');
+    expect(response.body.movement).toMatchObject({
+      quantity: '2.65',
+      note: 'Ajuste de 1.10 a 3.75',
     });
   });
 
