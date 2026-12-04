@@ -57,8 +57,9 @@ describe('Stock movements (e2e)', () => {
       .set(authorized())
       .expect(200);
 
-    expect(movements.body).toHaveLength(1);
-    expect(movements.body[0]).toMatchObject({
+    expect(movements.body.data).toHaveLength(1);
+    expect(movements.body.meta).toMatchObject({ page: 1, total: 1 });
+    expect(movements.body.data[0]).toMatchObject({
       type: MovementType.ENTRADA,
       quantity: '10.00',
       note: 'Stock inicial',
@@ -258,6 +259,64 @@ describe('Stock movements (e2e)', () => {
       .post(`/supplies/${hiloId}/movements`)
       .set(authorized())
       .send({ type: MovementType.SALIDA, quantity: 1.234 })
+      .expect(400);
+  });
+
+  it('pagina el historial de a 20 movimientos, del más nuevo al más viejo', async () => {
+    const created = await request(server())
+      .post('/supplies')
+      .set(authorized())
+      .send({ name: 'Tachuela', unit: 'u' })
+      .expect(201);
+
+    const supplyId = created.body.id as string;
+
+    for (let i = 1; i <= 25; i += 1) {
+      await request(server())
+        .post(`/supplies/${supplyId}/movements`)
+        .set(authorized())
+        .send({ type: MovementType.ENTRADA, quantity: 1, note: `Carga ${i}` })
+        .expect(201);
+    }
+
+    const first = await request(server())
+      .get(`/supplies/${supplyId}/movements`)
+      .set(authorized())
+      .expect(200);
+
+    expect(first.body.data).toHaveLength(20);
+    expect(first.body.meta).toEqual({
+      page: 1,
+      pageSize: 20,
+      total: 25,
+      totalPages: 2,
+    });
+
+    const timestamps = (first.body.data as { createdAt: string }[]).map(
+      (movement) => Date.parse(movement.createdAt),
+    );
+
+    expect([...timestamps].sort((a, b) => b - a)).toEqual(timestamps);
+
+    const second = await request(server())
+      .get(`/supplies/${supplyId}/movements?page=2`)
+      .set(authorized())
+      .expect(200);
+
+    expect(second.body.data).toHaveLength(5);
+    expect(second.body.meta).toMatchObject({ page: 2, total: 25, totalPages: 2 });
+
+    // Las dos páginas cubren el historial entero, sin repetir ni saltear.
+    const ids = [
+      ...(first.body.data as { id: string }[]),
+      ...(second.body.data as { id: string }[]),
+    ].map((movement) => movement.id);
+
+    expect(new Set(ids).size).toBe(25);
+
+    await request(server())
+      .get(`/supplies/${supplyId}/movements?page=0`)
+      .set(authorized())
       .expect(400);
   });
 

@@ -169,8 +169,13 @@ export const api = {
     });
   },
 
-  listMovements(supplyId: string): Promise<StockMovement[]> {
-    return request<StockMovement[]>(`/supplies/${supplyId}/movements`);
+  async listMovements(supplyId: string): Promise<StockMovement[]> {
+    // El historial viene paginado; la ficha del insumo muestra la última página.
+    const page = await request<{ data: StockMovement[] }>(
+      `/supplies/${supplyId}/movements`,
+    );
+
+    return page.data;
   },
 
   registerMovement(

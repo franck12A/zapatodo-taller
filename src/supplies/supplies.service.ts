@@ -9,6 +9,7 @@ import { MovementType, Prisma, StockMovement, Supply } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateMovementDto } from './dto/create-movement.dto';
 import type { CreateSupplyDto } from './dto/create-supply.dto';
+import type { ListMovementsQueryDto } from './dto/list-movements.query';
 import type { ListSuppliesQueryDto } from './dto/list-supplies.query';
 import type { UpdateSupplyDto } from './dto/update-supply.dto';
 import {
@@ -21,6 +22,9 @@ import {
 } from './stock-math';
 
 const INITIAL_STOCK_NOTE = 'Stock inicial';
+
+/** Tamaño de página fijo del historial, igual que el listado de órdenes. */
+export const MOVEMENTS_PAGE_SIZE = 20;
 
 @Injectable()
 export class SuppliesService {
@@ -153,7 +157,7 @@ export class SuppliesService {
     });
   }
 
-  async findMovements(supplyId: string) {
+  async findMovements(supplyId: string, query: ListMovementsQueryDto) {
     const supply = await this.prisma.supply.findUnique({
       where: { id: supplyId },
       select: { id: true },
@@ -163,12 +167,30 @@ export class SuppliesService {
       throw new NotFoundException(`No existe el insumo ${supplyId}.`);
     }
 
-    const movements = await this.prisma.stockMovement.findMany({
-      where: { supplyId },
-      orderBy: { createdAt: 'desc' },
-    });
+    const page = query.page ?? 1;
+    const where = { supplyId };
 
-    return movements.map((movement) => this.serializeMovement(movement));
+    const [movements, total] = await this.prisma.$transaction([
+      this.prisma.stockMovement.findMany({
+        where,
+        // id desempata los movimientos del mismo milisegundo para que la
+        // paginación no repita ni saltee filas.
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * MOVEMENTS_PAGE_SIZE,
+        take: MOVEMENTS_PAGE_SIZE,
+      }),
+      this.prisma.stockMovement.count({ where }),
+    ]);
+
+    return {
+      data: movements.map((movement) => this.serializeMovement(movement)),
+      meta: {
+        page,
+        pageSize: MOVEMENTS_PAGE_SIZE,
+        total,
+        totalPages: Math.ceil(total / MOVEMENTS_PAGE_SIZE),
+      },
+    };
   }
 
   /** Entrada: el stock sube en el propio UPDATE, sin leer antes. */

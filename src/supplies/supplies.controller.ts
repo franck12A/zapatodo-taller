@@ -10,6 +10,7 @@ import {
 
 import { CreateMovementDto } from './dto/create-movement.dto';
 import { CreateSupplyDto } from './dto/create-supply.dto';
+import { ListMovementsQueryDto } from './dto/list-movements.query';
 import { ListSuppliesQueryDto } from './dto/list-supplies.query';
 import { UpdateSupplyDto } from './dto/update-supply.dto';
 import { SuppliesService } from './supplies.service';
@@ -45,7 +46,10 @@ export class SuppliesController {
   }
 
   @Get(':id/movements')
-  findMovements(@Param('id') id: string) {
-    return this.suppliesService.findMovements(id);
+  findMovements(
+    @Param('id') id: string,
+    @Query() query: ListMovementsQueryDto,
+  ) {
+    return this.suppliesService.findMovements(id, query);
   }
 }
