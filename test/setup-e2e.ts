@@ -32,6 +32,9 @@ process.env.DATABASE_URL = testDatabaseUrl;
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET ??= 'secreto-exclusivo-para-tests-e2e';
 process.env.JWT_EXPIRES_IN ??= '7d';
+// Rondas bajas: acá el hash solo tiene que verificar, no resistir fuerza bruta.
+// Se fuerza para que el .env del desarrollador no vuelva lentos los e2e.
+process.env.BCRYPT_ROUNDS = '4';
 // Límite fijo y chico para que el test de 429 sea determinista.
 process.env.LOGIN_THROTTLE_LIMIT ??= '5';
 process.env.LOGIN_THROTTLE_TTL_MS ??= '60000';

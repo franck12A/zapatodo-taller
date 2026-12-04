@@ -1,9 +1,9 @@
 import type { INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import { MovementType } from '@prisma/client';
-import { hash } from 'bcryptjs';
 import request from 'supertest';
 
+import { hashPassword } from '../src/common/password';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createTestApp } from './create-test-app';
 import { resetDatabase } from './db';
@@ -26,7 +26,7 @@ describe('Stock movements (e2e)', () => {
     await resetDatabase(prisma);
 
     await prisma.user.create({
-      data: { email: EMAIL, passwordHash: await hash(PASSWORD, 12) },
+      data: { email: EMAIL, passwordHash: await hashPassword(PASSWORD) },
     });
 
     const login = await request(server())

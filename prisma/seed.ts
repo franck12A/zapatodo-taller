@@ -11,7 +11,8 @@
  * - Todos los datos son ficticios: nombres inventados y teléfonos de ejemplo.
  */
 import { PrismaClient, type OrderStatus } from '@prisma/client';
-import { hash } from 'bcryptjs';
+
+import { hashPassword } from '../src/common/password';
 
 const prisma = new PrismaClient();
 
@@ -210,7 +211,8 @@ async function main(): Promise<void> {
     );
   }
 
-  const passwordHash = await hash(password, 12);
+  // 12 rondas por defecto (BCRYPT_ROUNDS); nunca menos en producción.
+  const passwordHash = await hashPassword(password);
 
   await prisma.user.upsert({
     where: { email },
