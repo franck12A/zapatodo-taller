@@ -39,6 +39,14 @@ export function formatAdjustmentNote(
   return `Ajuste de ${toStockString(previous)} a ${toStockString(target)}`;
 }
 
+/** Mensaje del 409 cuando el insumo está inactivo. */
+export function buildInactiveSupplyMessage(supplyName: string): string {
+  return (
+    `El insumo "${supplyName}" está inactivo: ` +
+    'activalo antes de registrar movimientos.'
+  );
+}
+
 /** Mensaje del 409: cuánto hay, cuánto se pidió y en qué unidad. */
 export function buildInsufficientStockMessage(
   supplyName: string,

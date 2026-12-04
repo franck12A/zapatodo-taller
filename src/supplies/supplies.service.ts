@@ -12,6 +12,7 @@ import type { CreateSupplyDto } from './dto/create-supply.dto';
 import type { ListSuppliesQueryDto } from './dto/list-supplies.query';
 import type { UpdateSupplyDto } from './dto/update-supply.dto';
 import {
+  buildInactiveSupplyMessage,
   buildInsufficientStockMessage,
   computeAdjustmentDifference,
   formatAdjustmentNote,
@@ -178,15 +179,16 @@ export class SuppliesService {
   ) {
     const quantity = toStockDecimalString(dto.quantity as number);
 
+    // El insumo inactivo no recibe movimientos: la condición va en el WHERE.
     const [supply] = await tx.$queryRaw<Supply[]>`
       UPDATE "Supply"
       SET stock = stock + ${quantity}::numeric
-      WHERE id = ${supplyId}
+      WHERE id = ${supplyId} AND active = true
       RETURNING id, name, unit, stock, "minStock", active
     `;
 
     if (!supply) {
-      throw new NotFoundException(`No existe el insumo ${supplyId}.`);
+      return this.throwSupplyNotMovable(tx, supplyId);
     }
 
     const movement = await this.createMovementRecord(tx, supplyId, dto, quantity);
@@ -209,7 +211,7 @@ export class SuppliesService {
     const [supply] = await tx.$queryRaw<Supply[]>`
       UPDATE "Supply"
       SET stock = stock - ${quantity}::numeric
-      WHERE id = ${supplyId} AND stock >= ${quantity}::numeric
+      WHERE id = ${supplyId} AND active = true AND stock >= ${quantity}::numeric
       RETURNING id, name, unit, stock, "minStock", active
     `;
 
@@ -219,6 +221,8 @@ export class SuppliesService {
       if (!current) {
         throw new NotFoundException(`No existe el insumo ${supplyId}.`);
       }
+
+      this.assertSupplyActive(current);
 
       throw new ConflictException(
         buildInsufficientStockMessage(
@@ -245,9 +249,9 @@ export class SuppliesService {
     dto: CreateMovementDto,
   ) {
     const [current] = await tx.$queryRaw<
-      Pick<Supply, 'name' | 'unit' | 'stock'>[]
+      Pick<Supply, 'name' | 'unit' | 'stock' | 'active'>[]
     >`
-      SELECT name, unit, stock
+      SELECT name, unit, stock, active
       FROM "Supply"
       WHERE id = ${supplyId}
       FOR UPDATE
@@ -256,6 +260,8 @@ export class SuppliesService {
     if (!current) {
       throw new NotFoundException(`No existe el insumo ${supplyId}.`);
     }
+
+    this.assertSupplyActive(current);
 
     const target = toStockDecimalString(dto.stock as number);
     const difference = computeAdjustmentDifference(current.stock, target);
@@ -314,6 +320,35 @@ export class SuppliesService {
 
     if (dto.quantity === undefined) {
       throw new BadRequestException(`${dto.type} necesita quantity.`);
+    }
+  }
+
+  /**
+   * Un UPDATE condicionado que no toca filas puede haber fallado por id
+   * inexistente o por insumo inactivo; la relectura decide cuál de los dos.
+   */
+  private async throwSupplyNotMovable(
+    tx: Prisma.TransactionClient,
+    supplyId: string,
+  ): Promise<never> {
+    const current = await tx.supply.findUnique({ where: { id: supplyId } });
+
+    if (!current) {
+      throw new NotFoundException(`No existe el insumo ${supplyId}.`);
+    }
+
+    this.assertSupplyActive(current);
+
+    // La entrada no depende del stock: si la fila existe, activa y el UPDATE
+    // igual no afectó nada, es un error inesperado de la base.
+    throw new ConflictException(
+      `No se pudo registrar el movimiento del insumo ${supplyId}.`,
+    );
+  }
+
+  private assertSupplyActive(supply: Pick<Supply, 'name' | 'active'>): void {
+    if (!supply.active) {
+      throw new ConflictException(buildInactiveSupplyMessage(supply.name));
     }
   }
 

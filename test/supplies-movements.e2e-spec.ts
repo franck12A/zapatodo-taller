@@ -148,6 +148,40 @@ describe('Stock movements (e2e)', () => {
     ).toBe(1);
   });
 
+  it('rechaza ENTRADA, SALIDA y AJUSTE en un insumo inactivo', async () => {
+    const created = await request(server())
+      .post('/supplies')
+      .set(authorized())
+      .send({ name: 'Cera', unit: 'u', stock: 5, active: false })
+      .expect(201);
+
+    const supplyId = created.body.id as string;
+
+    for (const payload of [
+      { type: MovementType.ENTRADA, quantity: 1 },
+      { type: MovementType.SALIDA, quantity: 1 },
+      { type: MovementType.AJUSTE, stock: 2 },
+    ]) {
+      const response = await request(server())
+        .post(`/supplies/${supplyId}/movements`)
+        .set(authorized())
+        .send(payload)
+        .expect(409);
+
+      expect(response.body.message).toBe(
+        'El insumo "Cera" está inactivo: activalo antes de registrar movimientos.',
+      );
+    }
+
+    const supply = await prisma.supply.findUniqueOrThrow({
+      where: { id: supplyId },
+    });
+
+    // Sigue en 5 y solo tiene la ENTRADA del stock inicial.
+    expect(supply.stock.toFixed(2)).toBe('5.00');
+    expect(await prisma.stockMovement.count({ where: { supplyId } })).toBe(1);
+  });
+
   it('ajusta el stock al valor pedido y registra la diferencia', async () => {
     const response = await request(server())
       .post(`/supplies/${hiloId}/movements`)

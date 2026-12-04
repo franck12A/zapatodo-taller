@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 
 import {
+  buildInactiveSupplyMessage,
   buildInsufficientStockMessage,
   computeAdjustmentDifference,
   formatAdjustmentNote,
@@ -45,6 +46,14 @@ describe('stock math', () => {
   describe('formatAdjustmentNote', () => {
     it('documenta el antes y el después del ajuste', () => {
       expect(formatAdjustmentNote('9', '12')).toBe('Ajuste de 9.00 a 12.00');
+    });
+  });
+
+  describe('buildInactiveSupplyMessage', () => {
+    it('nombra el insumo inactivo y qué hacer', () => {
+      expect(buildInactiveSupplyMessage('Cera')).toBe(
+        'El insumo "Cera" está inactivo: activalo antes de registrar movimientos.',
+      );
     });
   });
 
